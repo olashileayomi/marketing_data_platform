@@ -210,9 +210,9 @@ dbt deps && dbt debug && dbt build
 
 ```sql
 -- Total spend by platform (reporting currency)
-SELECT platform, currency_code, SUM(spend) AS spend
+SELECT platform, reporting_currency_code, SUM(spend_reporting_currency) AS spend
 FROM <PROD_CATALOG>.mart.mart_marketing_performance_daily
-GROUP BY platform, currency_code;
+GROUP BY platform, reporting_currency_code;
 
 -- Campaigns with the most clicks
 SELECT platform, campaign_name, SUM(clicks) AS clicks
@@ -224,14 +224,14 @@ LIMIT 10;
 -- CTR, CPC, CPM by platform and month: recomputed from sums, never averaged
 SELECT platform, month_start,
        SUM(clicks) / NULLIF(SUM(impressions), 0)          AS ctr,
-       SUM(spend)  / NULLIF(SUM(clicks), 0)               AS cpc,
-       SUM(spend)  / NULLIF(SUM(impressions), 0) * 1000   AS cpm
+       SUM(spend_reporting_currency) / NULLIF(SUM(clicks), 0)             AS cpc,
+       SUM(spend_reporting_currency) * 1000 / NULLIF(SUM(impressions), 0) AS cpm
 FROM <PROD_CATALOG>.mart.mart_marketing_performance_monthly
 GROUP BY platform, month_start
 ORDER BY platform, month_start;
 
 -- "Last month" for Facebook, anchored to the data (not to today)
-SELECT SUM(spend) AS spend
+SELECT SUM(spend_reporting_currency) AS spend
 FROM <PROD_CATALOG>.mart.mart_marketing_performance_monthly
 WHERE platform = 'facebook'
   AND month_start = (SELECT MAX(month_start)
