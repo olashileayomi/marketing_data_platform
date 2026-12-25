@@ -23,6 +23,9 @@ clean-targets:         # directories to be removed by `dbt clean`
   - "dbt_packages"
 
 
+vars:
+  reporting_currency: EUR   # must match base_currency in seeds/fx_rates_monthly.csv
+
 # Configuring models
 # Full documentation: https://docs.getdbt.com/docs/configuring-models
 
@@ -41,7 +44,7 @@ models:
       +catalog: silver_development
       +schema: preparation
 
-    marts:
+    mart:
       +materialized: table
       +catalog: gold_development
       +schema: marketing_spend

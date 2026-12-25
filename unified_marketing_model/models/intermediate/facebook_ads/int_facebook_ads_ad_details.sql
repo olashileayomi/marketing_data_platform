@@ -14,7 +14,7 @@ WITH all_ads AS (
 ad_groups AS (
 
     SELECT *
-    FROM {{ ref('stg_facebook_ads_ad_set_history') }}
+    FROM {{ ref('stg_facebook_ads_adgroup') }}
     QUALIFY ROW_NUMBER() OVER (
         PARTITION BY ad_group_id
         ORDER BY ad_group_updated_at DESC
@@ -25,7 +25,7 @@ ad_groups AS (
 all_campaigns AS (
 
     SELECT *
-    FROM {{ ref('stg_facebook_ads_campaign_history') }}
+    FROM {{ ref('stg_facebook_ads_campaign') }}
     QUALIFY ROW_NUMBER() OVER (
         PARTITION BY campaign_id
         ORDER BY campaign_updated_at DESC
@@ -35,7 +35,7 @@ all_campaigns AS (
 
 account_details AS (
 
-    SELECT * FROM {{ ref('stg_facebook_ads_account_history') }}
+    SELECT * FROM {{ ref('stg_facebook_ads_accounts') }}
     QUALIFY ROW_NUMBER() OVER (
         PARTITION BY account_id
         ORDER BY account_updated_at DESC
@@ -58,7 +58,7 @@ join_all_details AS (
             all_ads.ad_updated_at,
             ad_groups.ad_group_updated_at,
             all_campaigns.campaign_updated_at,
-            account_details.account_created_at
+            account_details.account_updated_at
         ) AS ad_detail_updated_at
     FROM
         all_ads
@@ -84,6 +84,7 @@ join_all_details AS (
 formatted AS (
 
     SELECT
+        'facebook' AS platform,
         ad_id,
 
         -- FK

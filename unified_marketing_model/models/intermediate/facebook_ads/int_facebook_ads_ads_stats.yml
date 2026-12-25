@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: int_facebook_ads_ads_stats
+    description: >
+      Daily Facebook ad performance on the column contract shared by both platforms.
+      Grain: one row per ad_id x ad_date.
+      event_time is ad_date, so the microbatch fact model reads only the months it is building.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ad_id, ad_date, country]
+    columns:
+      - name: platform
+        description: Always 'facebook'.
+      - name: ad_id
+        description: Facebook ad identifier.
+        data_tests: [not_null]
+      - name: ad_date
+        description: Calendar date of the performance.
+        data_tests: [not_null]
+      - name: country
+        description: Always 'not reported'. Facebook stats carry no country.
+        data_tests: [not_null]
+      - name: currency_code
+        description: Currency of spend, from the ad account.
+        data_tests: [not_null]
+      - name: spend
+        description: Amount spent, in currency_code.
+      - name: impressions
+        description: Number of times the ad was displayed.
+      - name: clicks
+        description: Number of clicks on the ad.

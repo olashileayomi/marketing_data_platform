@@ -1,0 +1,72 @@
+version: 2
+
+models:
+  - name: fact_unified_model
+    description: >
+      Daily paid-advertising performance for Facebook and Snapchat in one structure.
+      Grain: one row per platform x ad x calendar date x country. Facebook stats carry no
+      country, so Facebook rows have country = 'not reported'.
+      Spend is held in its original currency (spend, currency_code) and converted to the
+      reporting currency (spend_reporting_currency) using one average rate per month from
+      the fx_rates_monthly seed. Only additive measures are stored; compute CTR, CPC and CPM
+      from summed measures, never by averaging rows.
+      Coverage: Snapchat 2024-01-01 to 2024-12-02, Facebook 2025-01-01 to 2025-12-31; the
+      platforms do not overlap in time, so period comparisons across platforms are not like-for-like.
+    columns:
+      - name: ad_stats_key
+        description: Primary key. platform, ad_id, ad_date and country joined with '|'.
+        data_tests: [unique, not_null]
+      - name: ad_key
+        description: Foreign key to dim_ads (platform and ad_id joined with '|').
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_ads'), field: ad_key}}
+      - name: platform
+        description: Advertising platform.
+        data_tests:
+          - not_null
+          - accepted_values: {arguments: {values: ['facebook', 'snapchat']}}
+      - name: ad_id
+        description: Platform-native ad identifier, cast to string.
+        data_tests: [not_null]
+      - name: campaign_key
+        description: Foreign key to dim_campaigns.
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_campaigns'), field: campaign_key}}
+      - name: campaign_id
+        description: Platform-native campaign identifier. Group by this, not by name.
+      - name: campaign_name
+        description: >
+          Campaign name as of the last time this month was processed. Can differ from
+          dim_campaigns if a campaign is renamed after the month was built.
+        data_tests: [not_null]
+      - name: ad_date
+        description: Calendar date of the performance. Also the event_time for incremental batches.
+        data_tests: [not_null]
+      - name: country
+        description: Lowercase ISO 3166-1 alpha-2 code from Snapchat, or 'not reported' for Facebook.
+        data_tests:
+          - not_null
+          - accepted_values: {arguments: {values: ['de', 'ch', 'at', 'us', 'not reported']}}
+      - name: currency_code
+        description: Currency of spend. Facebook from the ad account, Snapchat from the stats row.
+        data_tests:
+          - not_null
+          - accepted_values: {arguments: {values: ['EUR', 'USD']}}
+      - name: spend
+        description: Amount spent in currency_code. Never sum across different currency_code values.
+        data_tests: [not_null]
+      - name: impressions
+        description: Number of times the ad was displayed.
+      - name: clicks
+        description: Number of clicks on the ad.
+      - name: reporting_currency_code
+        description: Currency of spend_reporting_currency (set by the reporting_currency project variable).
+      - name: fx_rate_to_reporting
+        description: Multiplier that converts spend into the reporting currency (1 when already in that currency).
+      - name: spend_reporting_currency
+        description: >
+          Spend in the reporting currency. Use this for any total across platforms.
+          Null means no FX rate was found for that month, and the build should fail.
+        data_tests: [not_null]

@@ -1,0 +1,66 @@
+version: 2
+
+models:
+  - name: int_snapchat_ads_ad_details
+    description: >
+      One row per Snapchat ad, with its ad group and campaign names resolved. The Snapchat ad table
+      has no campaign_id of its own, so the hierarchy is reached through the ad group:
+      ad -> ad group -> campaign (and the campaign carries the account_id).
+      Ad groups are versioned in the source (the same ad_group_id appears more than once with
+      different ad_group_updated_at), so only the latest version per ad_group_id is used.
+      Known data issue: 304 of 2,513 ads reference an ad_group_id that does not exist in the ad
+      group table. They have no performance rows, so no spend is affected, but their campaign and
+      account columns are null. They are kept so the ad list stays complete.
+      Snapchat has no account table, so account_name is always null.
+      Grain: one row per ad_id.
+      Do not set event_time on this model: it is a lookup, and microbatch filtering would drop joins.
+    columns:
+      - name: ad_id
+        description: Snapchat ad identifier (same value as ad_detail_id in the stats table). Primary key.
+        data_tests: [unique, not_null]
+      - name: ad_group_id
+        description: Snapchat ad group the ad belongs to.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_snapchat_ads_adgroup')
+                field: ad_group_id
+              config:
+                severity: warn   # fails for the 304 known orphan ads
+      - name: campaign_id
+        description: Campaign reached through the ad group. Null for the 304 ads whose ad group is missing.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: account_id
+        description: Account reached through the campaign. Null where campaign_id is null.
+      - name: ad_name
+        description: Ad name.
+      - name: ad_group_name
+        description: Ad group name as of its latest version.
+      - name: campaign_name
+        description: Campaign name.
+      - name: account_name
+        description: Always null. Snapchat provides no account table.
+      - name: channel_name
+        description: Marketing channel. Always 'Paid Social' for this source.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Paid Social']
+      - name: ad_detail_updated_at
+        description: Most recent update timestamp across the ad and ad group versions used for this row.
+      - name: platform
+        description: Normalised platform name used in the marts.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['snapchat']
+      - name: data_src
+        description: Source system the row came from.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['snapchat_ads']

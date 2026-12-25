@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: int_snapchat_ads_ads_stats
+    description: >
+      Daily Snapchat ad performance on the column contract shared by both platforms.
+      Grain: one row per ad_id x ad_date x country.
+      event_time is ad_date, so the microbatch fact model reads only the months it is building.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ad_id, ad_date, country]
+    columns:
+      - name: platform
+        description: Always 'snapchat'.
+      - name: ad_id
+        description: Snapchat ad identifier (ad_detail_id in the source).
+        data_tests: [not_null]
+      - name: ad_date
+        description: Calendar date of the performance.
+        data_tests: [not_null]
+      - name: country
+        description: Country code from the source, or 'not reported' when blank.
+        data_tests: [not_null]
+      - name: currency_code
+        description: Currency of spend, from the stats row.
+        data_tests: [not_null]
+      - name: spend
+        description: Amount spent, in currency_code.
+      - name: impressions
+        description: Number of times the ad was displayed.
+      - name: clicks
+        description: Number of clicks on the ad.

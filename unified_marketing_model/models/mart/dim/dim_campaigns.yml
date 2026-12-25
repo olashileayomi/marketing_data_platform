@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: dim_campaigns
+    description: >
+      Campaign dimension for both platforms.
+      Grain: one row per platform x campaign_id. Facebook rows come from the Facebook campaign
+      table; Snapchat rows from the Snapchat campaign table (no update timestamp is available).
+      This is the authoritative current campaign name; fact_unified_model.campaign_name is a
+      snapshot from the time each month was processed.
+    columns:
+      - name: campaign_key
+        description: Primary key. platform and campaign_id joined with '|'.
+        data_tests: [unique, not_null]
+      - name: platform
+        description: Advertising platform.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['facebook', 'snapchat']
+      - name: campaign_id
+        description: Platform-native campaign identifier, cast to string.
+        data_tests: [not_null]
+      - name: campaign_name
+        description: Campaign name.
+        data_tests: [not_null]
+      - name: campaign_updated_at
+        description: Last update timestamp from the source. Null for Snapchat.

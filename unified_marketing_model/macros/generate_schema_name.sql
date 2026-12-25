@@ -3,7 +3,7 @@
     {# Allow packages (like elementary) or models with explicit custom schemas to use them #}
     {%- if node.package_name != 'unified_marketing_model' -%}
         {{ custom_schema_name | trim }}
-    {%- elif custom_schema_name is none or target.name not in ['production', 'staging'] -%}
+    {%- elif custom_schema_name is none or target.name not in ['production', 'staging', 'dev'] -%}
         {{ target.schema }}
     {%- else -%}
         {{ custom_schema_name | trim }}

@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: dim_adgroups
+    description: >
+      Ad group dimension for both platforms.
+      Grain: one row per platform x ad_group_id, latest version only. Snapchat ad groups are
+      versioned in the source (the same id appears with several ad_group_updated_at values; in the
+      versions inspected only the timestamp differed), so the latest version is kept. Facebook ad
+      groups are unique at source.
+      Ad groups carry no parent keys here: the hierarchy lives in dim_ads.
+    columns:
+      - name: ad_group_key
+        description: Primary key. platform and ad_group_id joined with '|'.
+        data_tests: [unique, not_null]
+      - name: platform
+        description: Advertising platform.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['facebook', 'snapchat']
+      - name: ad_group_id
+        description: Platform-native ad group identifier, cast to string.
+        data_tests: [not_null]
+      - name: ad_group_name
+        description: Ad group name.
+      - name: ad_group_updated_at
+        description: Update timestamp of the version kept.
