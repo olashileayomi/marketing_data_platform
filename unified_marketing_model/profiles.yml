@@ -11,7 +11,7 @@ unified_marketing_model:
       client_id: "{{ env_var('DATABRICKS_CLIENT_ID') }}"
       client_secret: "{{ env_var('DATABRICKS_CLIENT_SECRET') }}"
       threads: 8
-      connect_retries: 30
+      connect_retries: 5   # waits grow as attempt squared: about a minute in total
       retry_all: true
 
   outputs:

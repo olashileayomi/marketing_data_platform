@@ -55,6 +55,18 @@ jobs:
         with:
           persist-credentials: false
 
+      # An empty client secret makes dbt wait for a browser login that never comes.
+      - name: Check required settings
+        run: |
+          missing=0
+          for name in DATABRICKS_HOST DATABRICKS_HTTP_PATH DATABRICKS_CLIENT_ID DATABRICKS_CLIENT_SECRET; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is empty. Check the secrets and variables of this job's GitHub environment."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.11"
@@ -68,6 +80,7 @@ jobs:
         run: dbt deps
 
       - name: Check the connection
+        timeout-minutes: 5
         run: dbt debug
 
       # Elementary goes first so its tables exist to record the project build. It is never
