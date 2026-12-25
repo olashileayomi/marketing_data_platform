@@ -143,10 +143,10 @@ CI and deploy runs upload the static docs and the Elementary report as workflow 
 | `dev` | you, locally | personal access token | staging and seeds: `bronze_development.staging`; intermediate: `silver_development.preparation`; marts: `gold_development.marketing_spend` |
 | `ci` | pull requests | **service principal** | `ci_development.pr_<number>` (dropped when the PR closes) |
 | `staging` | manual deploy | **service principal** | ⚠ CONFIRM `<STAGING_CATALOG>`; schemas `staging`, `intermediate`, `mart`, `elementary` |
-| `production` | merge + nightly | **service principal** | ⚠ CONFIRM `<PROD_CATALOG>`; schemas `staging`, `intermediate`, `mart`, `elementary` |
+| `production` | merge + nightly | **service principal** | staging and seeds: `bronze_production.staging`; intermediate: `silver_production.preparation`; marts: `gold_production.marketing_spend`; Elementary: `bronze_production.elementary` |
 
 - The `generate_database_name` and `generate_schema_name` macros use per-layer catalogs and schemas on `dev`, `staging` and `production`; on `ci` everything goes into the pull request's own schema so nothing collides.
-- Raw data is read from `bronze_development` on every target except `production`, which reads `bronze_production`. ⚠ CONFIRM both exist with identical tables.
+- Raw data is read from `bronze_development` on every target except `production`, which reads `bronze_production`. Before the first production run, load the same nine raw tables into `bronze_production.staging`.
 
 ---
 
@@ -154,7 +154,7 @@ CI and deploy runs upload the static docs and the Elementary report as workflow 
 
 - **Production uses a Databricks service principal (OAuth M2M)**, never a personal access token. `profiles.yml` contains no secrets; credentials come from environment variables supplied by GitHub Environments.
 - CI and deploys also use service principals; only `dev` (local) uses a personal token.
-- Permissions are in `governance/unity_catalog_grants.sql`. Principles: read-only on bronze; `CREATE SCHEMA` only in the target catalog; consumers get `SELECT` on the `mart` schema only; **no `CREATE CATALOG ON METASTORE`** (catalogs are created once by an admin, dbt never needs it).
+- Permissions are in `governance/unity_catalog_grants.sql`. Principles: read-only on bronze; `CREATE SCHEMA` only in the target catalog; consumers get `SELECT` on the `marketing_spend` schema only; **no `CREATE CATALOG ON METASTORE`** (catalogs are created once by an admin, dbt never needs it).
 - GitHub **Environments** (`ci`, `staging`, `production`) each hold their own `DBX_CLIENT_ID` / `DBX_CLIENT_SECRET`, so a pull-request workflow cannot read the production secret. The `production` environment is restricted to the `main` branch, and the deploy workflow refuses production from any other branch.
 
 ---
@@ -192,7 +192,7 @@ Design notes:
 1. Create the catalogs (`bronze_*`, `ci_development`, staging and production catalogs) and load the raw CSVs into `bronze_<env>.staging`.
 2. Create the service principal(s) and an OAuth secret. Never commit the secret.
 3. Run `governance/unity_catalog_grants.sql` with your own IDs and e-mail.
-4. In GitHub: create Environments `ci`, `staging`, `production`; add secrets `DBX_CLIENT_ID` and `DBX_CLIENT_SECRET` to each; add variables `DATABRICKS_HOST`, `DATABRICKS_HTTP_PATH`, `STAGING_CATALOG`, `PROD_CATALOG`.
+4. In GitHub: create Environments `ci`, `staging`, `production`; add secrets `DBX_CLIENT_ID` and `DBX_CLIENT_SECRET` to each; add variables `DATABRICKS_HOST`, `DATABRICKS_HTTP_PATH`, `STAGING_CATALOG`.
 5. Fill `seeds/fx_rates_monthly.csv` from the cited source and record it in §5.
 
 **Local development:**
@@ -211,12 +211,12 @@ dbt deps && dbt debug && dbt build
 ```sql
 -- Total spend by platform (reporting currency)
 SELECT platform, reporting_currency_code, SUM(spend_reporting_currency) AS spend
-FROM <PROD_CATALOG>.mart.mart_marketing_performance_daily
+FROM gold_production.marketing_spend.mart_marketing_performance_daily
 GROUP BY platform, reporting_currency_code;
 
 -- Campaigns with the most clicks
 SELECT platform, campaign_name, SUM(clicks) AS clicks
-FROM <PROD_CATALOG>.mart.mart_marketing_performance_daily
+FROM gold_production.marketing_spend.mart_marketing_performance_daily
 GROUP BY platform, campaign_name
 ORDER BY clicks DESC
 LIMIT 10;
@@ -226,21 +226,21 @@ SELECT platform, month_start,
        SUM(clicks) / NULLIF(SUM(impressions), 0)          AS ctr,
        SUM(spend_reporting_currency) / NULLIF(SUM(clicks), 0)             AS cpc,
        SUM(spend_reporting_currency) * 1000 / NULLIF(SUM(impressions), 0) AS cpm
-FROM <PROD_CATALOG>.mart.mart_marketing_performance_monthly
+FROM gold_production.marketing_spend.mart_marketing_performance_monthly
 GROUP BY platform, month_start
 ORDER BY platform, month_start;
 
 -- "Last month" for Facebook, anchored to the data (not to today)
 SELECT SUM(spend_reporting_currency) AS spend
-FROM <PROD_CATALOG>.mart.mart_marketing_performance_monthly
+FROM gold_production.marketing_spend.mart_marketing_performance_monthly
 WHERE platform = 'facebook'
   AND month_start = (SELECT MAX(month_start)
-                     FROM <PROD_CATALOG>.mart.mart_marketing_performance_monthly
+                     FROM gold_production.marketing_spend.mart_marketing_performance_monthly
                      WHERE platform = 'facebook');
 
 -- Spend by country (fact grain; Facebook is 'not reported')
 SELECT country, SUM(spend_reporting_currency) AS spend
-FROM <PROD_CATALOG>.mart.fact_unified_model
+FROM gold_production.marketing_spend.fact_unified_model
 GROUP BY country;
 ```
 
@@ -266,6 +266,6 @@ GROUP BY country;
 |---|---|
 | dbt project folder name (`unified_marketing_model`) and that `requirements.txt` is inside it | both workflows |
 | Staging and production catalog names | `profiles.yml`, grants, §8 |
-| Whether `bronze_production` exists with the same tables | `sources.yml`, §8 |
+| Raw tables loaded into `bronze_production.staging` | `sources.yml`, §8 |
 | Elementary setup (profile, report command, enabled tests) | workflows, §6 |
 | Service principal application ID(s), your e-mail, consumer group | `governance/unity_catalog_grants.sql` |

@@ -38,10 +38,10 @@ unified_marketing_model:
 
     production: &production_service_account
       <<: *base_auth
-      catalog:
-      schema: 
-      host:
-      http_path:
+      catalog: bronze_production
+      schema: staging
+      host: "{{ env_var('DATABRICKS_HOST') }}"
+      http_path: "{{ env_var('DATABRICKS_HTTP_PATH') }}"
 
       
 ## DATABRICKS ##
@@ -58,7 +58,7 @@ elementary:
       schema: elementary
     production:
       <<: *production_service_account
-      catalog: silver_production
+      catalog: bronze_production
       schema: elementary
 
     staging:

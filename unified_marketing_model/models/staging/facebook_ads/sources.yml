@@ -1,6 +1,6 @@
 sources:
   - name: facebook_ads
-    database: bronze_development
+    database: "{{ 'bronze_production' if target.name == 'production' else 'bronze_development' }}"
     description: data from  facebook plaform (static)
     schema: staging
     config:
