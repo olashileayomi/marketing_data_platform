@@ -141,7 +141,7 @@ CI and deploy runs upload the static docs and the Elementary report as workflow 
 | Target | Used by | Auth | Output |
 |---|---|---|---|
 | `dev` | you, locally | personal access token | staging and seeds: `bronze_development.staging`; intermediate: `silver_development.preparation`; marts: `gold_development.marketing_spend` |
-| `ci` | pull requests | **service principal** | `ci_development.pr_<number>` (dropped when the PR closes) |
+| `ci` | pull requests | **service principal** | `ci_development.pr_<number>`, Elementary included (dropped when the PR closes) |
 | `staging` | manual deploy | **service principal** | ⚠ CONFIRM `<STAGING_CATALOG>`; schemas `staging`, `intermediate`, `mart`, `elementary` |
 | `production` | merge + nightly | **service principal** | staging and seeds: `bronze_production.staging`; intermediate: `silver_production.preparation`; marts: `gold_production.marketing_spend`; Elementary: `bronze_production.elementary` |
 

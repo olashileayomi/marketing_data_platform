@@ -27,8 +27,8 @@ unified_marketing_model:
       <<: *base_auth
       catalog: ci_development
       schema: "{{ env_var('DEV_SCHEMA') }}"
-      host: "{{ env_var('DEV_HOST') }}"
-      http_path: "{{ env_var('DEV_HTTP_PATH') }}"
+      host: "{{ env_var('DATABRICKS_HOST') }}"
+      http_path: "{{ env_var('DATABRICKS_HTTP_PATH') }}"
 
     staging: &staging_service_account
       <<: *ci_service_account
@@ -56,6 +56,8 @@ elementary:
       <<: *dev_service_account
       catalog: bronze_development
       schema: elementary
+    ci:   # same catalog and schema as the pull request build
+      <<: *ci_service_account
     production:
       <<: *production_service_account
       catalog: bronze_production
