@@ -154,7 +154,7 @@ CI and deploy runs upload the static docs and the Elementary report as workflow 
 
 - **Production uses a Databricks service principal (OAuth M2M)**, never a personal access token. `profiles.yml` contains no secrets; credentials come from environment variables supplied by GitHub Environments.
 - CI and deploys also use service principals; only `dev` (local) uses a personal token.
-- Permissions are in `governance/unity_catalog_grants.sql`. Principles: read-only on bronze; `CREATE SCHEMA` only in the target catalog; consumers get `SELECT` on the `marketing_spend` schema only; **no `CREATE CATALOG ON METASTORE`** (catalogs are created once by an admin, dbt never needs it).
+- Permissions are in `governance/unity_catalog_grants.sql`. Principles: read-only on the raw tables; `CREATE SCHEMA` only in the target catalog; consumers get `SELECT` on the `marketing_spend` schema only; **no `CREATE CATALOG ON METASTORE`** (catalogs are created once by an admin, dbt never needs it).
 - GitHub **Environments** (`ci`, `staging`, `production`) each hold their own `DBX_CLIENT_ID` / `DBX_CLIENT_SECRET`, so a pull-request workflow cannot read the production secret. The `production` environment is restricted to the `main` branch, and the deploy workflow refuses production from any other branch.
 
 ---
@@ -171,9 +171,9 @@ Developer → feature branch → pull request ─► CI ─► review + green CI
 |---|---|---|---|
 | `ci.yml` / build | PR opened, updated, reopened | `ci` | Drops any old PR schema, then `dbt build --fail-fast` (models, seeds and tests) into `ci_development.pr_<n>`, generates docs and the Elementary report. A new push cancels the previous run. |
 | `ci.yml` / cleanup | PR closed | `ci` | Drops the PR schema (guarded macro: refuses any schema not starting with `pr_`). |
-| `deploy.yml` | push to `main` | `production` | Full rebuild: `dbt build --full-refresh` excluding Elementary, then refreshes Elementary normally. |
-| `deploy.yml` | daily 10:00 UTC | `production` | Normal `dbt build` (incremental fact). |
-| `deploy.yml` | manual | `staging` (default) or `production` | Optional full refresh. Production only from `main`. |
+| `deploy.yml` | push to `main` that changes the dbt project, its dependencies or the workflow | `production` | Updates Elementary normally, then a full rebuild: `dbt build --full-refresh` excluding Elementary. |
+| `deploy.yml` | daily 10:00 UTC | `production` | The same without `--full-refresh` (incremental fact). |
+| `deploy.yml` | manual | `production` | Optional full refresh. Only from `main`. |
 
 Design notes:
 

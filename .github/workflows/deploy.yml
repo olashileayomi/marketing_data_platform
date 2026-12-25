@@ -1,0 +1,104 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:   # documentation-only merges do not rebuild production
+      - "unified_marketing_model/**"
+      - "uv.lock"
+      - "pyproject.toml"
+      - ".github/workflows/deploy.yml"
+  schedule:
+    - cron: "0 10 * * *"   # daily, 10:00 UTC
+  workflow_dispatch:
+    inputs:
+      full_refresh:
+        description: Rebuild every model from scratch
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Deploys queue; a running deploy is never cancelled.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: unified_marketing_model
+
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: production
+    env:
+      DBT_TARGET: production
+      DBT_PROFILES_DIR: .
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_HTTP_PATH: ${{ vars.DATABRICKS_HTTP_PATH }}
+      DATABRICKS_CLIENT_ID: ${{ secrets.DBX_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.DBX_CLIENT_SECRET }}
+      # Merges always do a full refresh, so a schema change cannot break the incremental fact.
+      FULL_REFRESH: ${{ github.event_name == 'push' || inputs.full_refresh == true }}
+    steps:
+      - name: Refuse any branch except main
+        if: github.ref != 'refs/heads/main'
+        working-directory: .
+        run: |
+          echo "::error::Production deploys only from main"
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.11"
+
+      - name: Install locked dependencies
+        run: |
+          uv sync --frozen
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+
+      - name: Install dbt packages
+        run: dbt deps
+
+      - name: Check the connection
+        run: dbt debug
+
+      # Elementary goes first so its tables exist to record the project build. It is never
+      # fully refreshed: its models hold run history that a refresh would erase.
+      - name: Update Elementary
+        run: dbt run --select package:elementary
+
+      - name: Build and test the project
+        run: |
+          if [ "$FULL_REFRESH" = "true" ]; then
+            dbt build --exclude package:elementary --full-refresh
+          else
+            dbt build --exclude package:elementary
+          fi
+
+      - name: Generate docs
+        run: dbt docs generate --static
+
+      # The repository is public, so sample rows from failed tests are left out of the report.
+      - name: Generate the Elementary report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: edr report --profiles-dir . --profile-target production --file-path target/elementary_report.html --open-browser false --disable-samples true
+
+      - name: Upload docs and report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dbt-production-${{ github.run_number }}
+          path: |
+            unified_marketing_model/target/static_index.html
+            unified_marketing_model/target/elementary_report.html
+          if-no-files-found: warn
+          retention-days: 14
