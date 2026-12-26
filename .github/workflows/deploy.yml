@@ -5,11 +5,10 @@ on:
     branches: [main]
     paths:   # documentation-only merges do not rebuild production
       - "unified_marketing_model/**"
+      - "!unified_marketing_model/**/*.md"
       - "uv.lock"
       - "pyproject.toml"
       - ".github/workflows/deploy.yml"
-  schedule:
-    - cron: "0 10 * * *"   # daily, 10:00 UTC
   workflow_dispatch:
     inputs:
       full_refresh:

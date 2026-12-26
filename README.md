@@ -143,7 +143,7 @@ CI and deploy runs upload the static docs and the Elementary report as workflow 
 | `dev` | you, locally | personal access token | staging and seeds: `bronze_development.staging`; intermediate: `silver_development.preparation`; marts: `gold_development.marketing_spend` |
 | `ci` | pull requests | **service principal** | `ci_development.pr_<number>`, Elementary included (dropped when the PR closes) |
 | `staging` | manual deploy | **service principal** | ⚠ CONFIRM `<STAGING_CATALOG>`; schemas `staging`, `intermediate`, `mart`, `elementary` |
-| `production` | merge + nightly | **service principal** | staging and seeds: `bronze_production.staging`; intermediate: `silver_production.preparation`; marts: `gold_production.marketing_spend`; Elementary: `bronze_production.elementary` |
+| `production` | merge to `main`, or manual | **service principal** | staging and seeds: `bronze_production.staging`; intermediate: `silver_production.preparation`; marts: `gold_production.marketing_spend`; Elementary: `bronze_production.elementary` |
 
 - The `generate_database_name` and `generate_schema_name` macros use per-layer catalogs and schemas on `dev`, `staging` and `production`; on `ci` everything goes into the pull request's own schema so nothing collides.
 - Raw data is read from `bronze_development` on every target except `production`, which reads `bronze_production`. Before the first production run, load the same nine raw tables into `bronze_production.staging`.
@@ -164,7 +164,7 @@ CI and deploy runs upload the static docs and the Elementary report as workflow 
 ```
 Developer → feature branch → pull request ─► CI ─► review + green CI ─► merge to main ─► Deploy (production)
                                              │                                           ▲
-                                             └─ dbt deps · debug · build (tests) · docs   └─ nightly schedule
+                                             └─ dbt deps · debug · build (tests) · docs   └─ or run manually
 ```
 
 | Workflow | Trigger | Target | What it does |
@@ -172,14 +172,14 @@ Developer → feature branch → pull request ─► CI ─► review + green CI
 | `ci.yml` / build | PR opened, updated, reopened | `ci` | Drops any old PR schema, then `dbt build --fail-fast` (models, seeds and tests) into `ci_development.pr_<n>`, generates docs and the Elementary report. A new push cancels the previous run. |
 | `ci.yml` / cleanup | PR closed | `ci` | Drops the PR schema (guarded macro: refuses any schema not starting with `pr_`). |
 | `deploy.yml` | push to `main` that changes the dbt project, its dependencies or the workflow | `production` | Updates Elementary normally, then a full rebuild: `dbt build --full-refresh` excluding Elementary. |
-| `deploy.yml` | daily 10:00 UTC | `production` | The same without `--full-refresh` (incremental fact). |
-| `deploy.yml` | manual | `production` | Optional full refresh. Only from `main`. |
+| `deploy.yml` | manual | `production` | Incremental build, or a full refresh if selected. Only from `main`. |
 
 Design notes:
 
 - **CI builds everything**, not just changed models. The project is small, so this is cheap and avoids storing and downloading a state manifest. At larger scale, switch to `state:modified+` with `--defer`.
-- **A fresh CI schema exercises the real microbatch path**, so a missing `event_time` or a broken batch fails in the pull request, not on the first nightly run.
+- **A fresh CI schema exercises the real microbatch path**, so a missing `event_time` or a broken batch fails in the pull request, not in production.
 - **Merges do a full refresh** so a schema change cannot break the incremental fact (`on_schema_change='fail'`). **Elementary models are excluded** from the full refresh because they are incremental history, and a refresh would erase it.
+- **There is no schedule**, because the source data is static. Add a `schedule` trigger to `deploy.yml` when new data starts arriving.
 - Deploys queue per environment and never cancel a running deploy.
 - Recommended repository settings: branch protection on `main` (required CI check, required review); the `production` GitHub Environment limited to `main`.
 
