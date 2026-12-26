@@ -42,8 +42,8 @@ The work also covered:
 | Area | State |
 |---|---|
 | Development | All models built and all tests run without errors |
-| Pull request checks | Workflow written; it has not yet connected to Databricks successfully |
-| Production | Workflow and catalogs ready; not deployed yet |
+| Pull request checks | Running on every pull request to `main` |
+| Production | Live since 26 December 2026; redeployed on merges to `main` that change the project |
 
 Three tests warn on every build. They all flag the same known issue: 304 Snapchat ads refer to an ad group that isn't in the source data. Those ads have no spend.
 
