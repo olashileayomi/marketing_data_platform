@@ -33,7 +33,7 @@ Facebook Ads (CSV)   Snapchat Ads (CSV)
    dbt staging       rename, cast, standardise per source        (view)
                 |
                 v
-   dbt intermediate  latest-version dedupe, hierarchy joins,     (view)
+   dbt intermediate  latest-version dedupe, hierarchy joins,     (table)
                      per-platform stats at a common contract
                 |
                 v
@@ -75,8 +75,8 @@ Every statement below was verified with queries on the raw tables before modelli
 | Layer | Model | Grain | Materialization | Why |
 |---|---|---|---|---|
 | staging | `stg_<platform>_ads_*` | one per source entity | view | Thin renames and casts; nothing gained by storing them. |
-| intermediate | `int_facebook_ads_ad_details`, `int_snapchat_ads_ad_details` | ad_id | view | Small joins, read by two models. Lookup models: no `event_time`. |
-| intermediate | `int_facebook_ads_ads_stats`, `int_snapchat_ads_ads_stats` | Facebook: ad × date · Snapchat: ad × date × country | view (`event_time=ad_date`) | Put both platforms on one column contract. `event_time` lets microbatch filter them. |
+| intermediate | `int_facebook_ads_ad_details`, `int_snapchat_ads_ad_details` | ad_id | table | Read by two models, so the joins run once. Lookup models: no `event_time`. |
+| intermediate | `int_facebook_ads_ads_stats`, `int_snapchat_ads_ads_stats` | Facebook: ad × date · Snapchat: ad × date × country | table (`event_time=ad_date`) | Put both platforms on one column contract. `event_time` lets microbatch filter them. |
 | seed | `fx_rates_monthly` | month × currency | seed | Auditable FX rates; see §5. |
 | mart | `dim_ads` | platform × ad_id | table | Wide dimension: whole hierarchy, one join from the fact. |
 | mart | `dim_campaigns`, `dim_adgroups`, `dim_accounts` | platform × entity id | table | Thin entity dimensions (authoritative current names). |
@@ -199,10 +199,13 @@ Design notes:
 
 ```
 pip install -r requirements.txt
-export DATABRICKS_HOST=... DATABRICKS_HTTP_PATH=... DATABRICKS_PAT_TOKEN=...
-export DEV_CATALOG=... DEV_SCHEMA=dbt_<your_name>
+cd unified_marketing_model
+export DEV_HOST=... DEV_HTTP_PATH=... DATABRICKS_PAT_TOKEN=...
+export DEV_CATALOG=bronze_development DEV_SCHEMA=staging
 dbt deps && dbt debug && dbt build
 ```
+
+For step-by-step instructions, see the [dbt project README](unified_marketing_model/README.md#run-it-locally).
 
 ---
 
