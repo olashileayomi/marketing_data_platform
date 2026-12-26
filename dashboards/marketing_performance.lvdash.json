@@ -1,0 +1,1883 @@
+{
+  "datasets": [
+    {
+      "name": "facebook_performance",
+      "displayName": "facebook_performance",
+      "queryLines": [
+        "SELECT\n",
+        "    ad_date,\n",
+        "    CAST(DATE_TRUNC('month', ad_date) AS DATE) AS month_start,\n",
+        "    campaign_name,\n",
+        "    spend_reporting_currency AS spend_eur,\n",
+        "    impressions,\n",
+        "    clicks\n",
+        "FROM gold_production.marketing_spend.mart_marketing_performance_daily\n",
+        "WHERE platform = 'facebook'\n"
+      ],
+      "columns": [
+        {
+          "displayName": "ctr",
+          "description": "Clicks / impressions",
+          "expression": "SUM(`clicks`) / NULLIF(SUM(`impressions`), 0)"
+        },
+        {
+          "displayName": "cpc",
+          "description": "Spend in EUR / clicks",
+          "expression": "SUM(`spend_eur`) / NULLIF(SUM(`clicks`), 0)"
+        },
+        {
+          "displayName": "cpm",
+          "description": "Spend in EUR per 1,000 impressions",
+          "expression": "SUM(`spend_eur`) * 1000 / NULLIF(SUM(`impressions`), 0)"
+        }
+      ]
+    },
+    {
+      "name": "snapchat_performance",
+      "displayName": "snapchat_performance",
+      "queryLines": [
+        "SELECT\n",
+        "    ad_date,\n",
+        "    CAST(DATE_TRUNC('month', ad_date) AS DATE) AS month_start,\n",
+        "    campaign_name,\n",
+        "    spend_reporting_currency AS spend_eur,\n",
+        "    impressions,\n",
+        "    clicks\n",
+        "FROM gold_production.marketing_spend.mart_marketing_performance_daily\n",
+        "WHERE platform = 'snapchat'\n"
+      ],
+      "columns": [
+        {
+          "displayName": "ctr",
+          "description": "Clicks / impressions",
+          "expression": "SUM(`clicks`) / NULLIF(SUM(`impressions`), 0)"
+        },
+        {
+          "displayName": "cpc",
+          "description": "Spend in EUR / clicks",
+          "expression": "SUM(`spend_eur`) / NULLIF(SUM(`clicks`), 0)"
+        },
+        {
+          "displayName": "cpm",
+          "description": "Spend in EUR per 1,000 impressions",
+          "expression": "SUM(`spend_eur`) * 1000 / NULLIF(SUM(`impressions`), 0)"
+        }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "facebook",
+      "displayName": "Facebook",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "facebook-title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Facebook Ads, 2025"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "facebook-date-filter",
+            "queries": [
+              {
+                "name": "facebook_performance_ad_date",
+                "query": {
+                  "datasetName": "facebook_performance",
+                  "fields": [
+                    {
+                      "name": "ad_date",
+                      "expression": "`ad_date`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "ad_date",
+                    "displayName": "Date range",
+                    "queryName": "facebook_performance_ad_date"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Date range"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "facebook-campaign-filter",
+            "queries": [
+              {
+                "name": "facebook_performance_campaign_name",
+                "query": {
+                  "datasetName": "facebook_performance",
+                  "fields": [
+                    {
+                      "name": "campaign_name",
+                      "expression": "`campaign_name`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "campaign_name",
+                    "displayName": "Campaign",
+                    "queryName": "facebook_performance_campaign_name"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Campaign"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 1,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "facebook-kpi-spend",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "facebook_performance",
+                  "fields": [
+                    {
+                      "name": "sum(spend_eur)",
+                      "expression": "SUM(`spend_eur`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(spend_eur)",
+                  "displayName": "Spend",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Spend"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "facebook-kpi-imp",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "facebook_performance",
+                  "fields": [
+                    {
+                      "name": "sum(impressions)",
+                      "expression": "SUM(`impressions`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(impressions)",
+                  "displayName": "Impressions",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Impressions"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 3,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "facebook-kpi-clk",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "facebook_performance",
+                  "fields": [
+                    {
+                      "name": "sum(clicks)",
+                      "expression": "SUM(`clicks`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(clicks)",
+                  "displayName": "Clicks",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Clicks"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 3,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "facebook-kpi-ctr",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "facebook_performance",
+                  "fields": [
+                    {
+                      "name": "measure(ctr)",
+                      "expression": "MEASURE(`ctr`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(ctr)",
+                  "displayName": "CTR",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "CTR"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "facebook-kpi-cpc",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "facebook_performance",
+                  "fields": [
+                    {
+                      "name": "measure(cpc)",
+                      "expression": "MEASURE(`cpc`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(cpc)",
+                  "displayName": "CPC",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "CPC"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 3,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "facebook-kpi-cpm",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "facebook_performance",
+                  "fields": [
+                    {
+                      "name": "measure(cpm)",
+                      "expression": "MEASURE(`cpm`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(cpm)",
+                  "displayName": "CPM",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "CPM"
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 3,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "facebook-spend-by-month",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "facebook_performance",
+                  "fields": [
+                    {
+                      "name": "month_start",
+                      "expression": "`month_start`"
+                    },
+                    {
+                      "name": "sum(spend_eur)",
+                      "expression": "SUM(`spend_eur`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "month_start",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(spend_eur)",
+                  "displayName": "Spend",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Spend by month"
+              },
+              "mark": {
+                "colors": [
+                  "#2a78d6"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "facebook-clk-by-month",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "facebook_performance",
+                  "fields": [
+                    {
+                      "name": "month_start",
+                      "expression": "`month_start`"
+                    },
+                    {
+                      "name": "sum(clicks)",
+                      "expression": "SUM(`clicks`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "month_start",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(clicks)",
+                  "displayName": "Clicks",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Clicks by month"
+              },
+              "mark": {
+                "colors": [
+                  "#2a78d6"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 6,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "facebook-ctr-by-month",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "facebook_performance",
+                  "fields": [
+                    {
+                      "name": "month_start",
+                      "expression": "`month_start`"
+                    },
+                    {
+                      "name": "measure(ctr)",
+                      "expression": "MEASURE(`ctr`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "month_start",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(ctr)",
+                  "displayName": "CTR",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "CTR by month"
+              },
+              "mark": {
+                "colors": [
+                  "#2a78d6"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 4,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "facebook-cpc-by-month",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "facebook_performance",
+                  "fields": [
+                    {
+                      "name": "month_start",
+                      "expression": "`month_start`"
+                    },
+                    {
+                      "name": "measure(cpc)",
+                      "expression": "MEASURE(`cpc`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "month_start",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(cpc)",
+                  "displayName": "CPC",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "CPC by month"
+              },
+              "mark": {
+                "colors": [
+                  "#2a78d6"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 11,
+            "width": 4,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "facebook-cpm-by-month",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "facebook_performance",
+                  "fields": [
+                    {
+                      "name": "month_start",
+                      "expression": "`month_start`"
+                    },
+                    {
+                      "name": "measure(cpm)",
+                      "expression": "MEASURE(`cpm`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "month_start",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(cpm)",
+                  "displayName": "CPM",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "CPM by month"
+              },
+              "mark": {
+                "colors": [
+                  "#2a78d6"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 11,
+            "width": 4,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "facebook-campaigns",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "facebook_performance",
+                  "fields": [
+                    {
+                      "name": "campaign_name",
+                      "expression": "`campaign_name`"
+                    },
+                    {
+                      "name": "sum(spend_eur)",
+                      "expression": "SUM(`spend_eur`)"
+                    },
+                    {
+                      "name": "sum(impressions)",
+                      "expression": "SUM(`impressions`)"
+                    },
+                    {
+                      "name": "sum(clicks)",
+                      "expression": "SUM(`clicks`)"
+                    },
+                    {
+                      "name": "measure(ctr)",
+                      "expression": "MEASURE(`ctr`)"
+                    },
+                    {
+                      "name": "measure(cpc)",
+                      "expression": "MEASURE(`cpc`)"
+                    },
+                    {
+                      "name": "measure(cpm)",
+                      "expression": "MEASURE(`cpm`)"
+                    }
+                  ],
+                  "disaggregated": false,
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "SUM(`spend_eur`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "campaign_name",
+                    "displayName": "Campaign"
+                  },
+                  {
+                    "fieldName": "sum(spend_eur)",
+                    "displayName": "Spend",
+                    "format": {
+                      "type": "number-currency",
+                      "currencyCode": "EUR",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "sum(impressions)",
+                    "displayName": "Impressions",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "sum(clicks)",
+                    "displayName": "Clicks",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "measure(ctr)",
+                    "displayName": "CTR",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 2
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "measure(cpc)",
+                    "displayName": "CPC",
+                    "format": {
+                      "type": "number-currency",
+                      "currencyCode": "EUR",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 2
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "measure(cpm)",
+                    "displayName": "CPM",
+                    "format": {
+                      "type": "number-currency",
+                      "currencyCode": "EUR",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Campaigns, ranked by spend"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 12,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "facebook-notes",
+            "multilineTextboxSpec": {
+              "lines": [
+                "**About these numbers**\n",
+                "\n",
+                "Spend is in EUR. USD spend is converted at the European Central Bank's average rate for each month. CTR = clicks / impressions. CPC = spend / clicks. CPM = spend per 1,000 impressions."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 24,
+            "width": 12,
+            "height": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "snapchat",
+      "displayName": "Snapchat",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "snapchat-title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Snapchat Ads, 2024"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "snapchat-date-filter",
+            "queries": [
+              {
+                "name": "snapchat_performance_ad_date",
+                "query": {
+                  "datasetName": "snapchat_performance",
+                  "fields": [
+                    {
+                      "name": "ad_date",
+                      "expression": "`ad_date`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "ad_date",
+                    "displayName": "Date range",
+                    "queryName": "snapchat_performance_ad_date"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Date range"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "snapchat-campaign-filter",
+            "queries": [
+              {
+                "name": "snapchat_performance_campaign_name",
+                "query": {
+                  "datasetName": "snapchat_performance",
+                  "fields": [
+                    {
+                      "name": "campaign_name",
+                      "expression": "`campaign_name`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "campaign_name",
+                    "displayName": "Campaign",
+                    "queryName": "snapchat_performance_campaign_name"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Campaign"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 1,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "snapchat-kpi-spend",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "snapchat_performance",
+                  "fields": [
+                    {
+                      "name": "sum(spend_eur)",
+                      "expression": "SUM(`spend_eur`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(spend_eur)",
+                  "displayName": "Spend",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Spend"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "snapchat-kpi-imp",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "snapchat_performance",
+                  "fields": [
+                    {
+                      "name": "sum(impressions)",
+                      "expression": "SUM(`impressions`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(impressions)",
+                  "displayName": "Impressions",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Impressions"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 3,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "snapchat-kpi-clk",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "snapchat_performance",
+                  "fields": [
+                    {
+                      "name": "sum(clicks)",
+                      "expression": "SUM(`clicks`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(clicks)",
+                  "displayName": "Clicks",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Clicks"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 3,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "snapchat-kpi-ctr",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "snapchat_performance",
+                  "fields": [
+                    {
+                      "name": "measure(ctr)",
+                      "expression": "MEASURE(`ctr`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(ctr)",
+                  "displayName": "CTR",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "CTR"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "snapchat-kpi-cpc",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "snapchat_performance",
+                  "fields": [
+                    {
+                      "name": "measure(cpc)",
+                      "expression": "MEASURE(`cpc`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(cpc)",
+                  "displayName": "CPC",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "CPC"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 3,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "snapchat-kpi-cpm",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "snapchat_performance",
+                  "fields": [
+                    {
+                      "name": "measure(cpm)",
+                      "expression": "MEASURE(`cpm`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(cpm)",
+                  "displayName": "CPM",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "CPM"
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 3,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "snapchat-spend-by-month",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "snapchat_performance",
+                  "fields": [
+                    {
+                      "name": "month_start",
+                      "expression": "`month_start`"
+                    },
+                    {
+                      "name": "sum(spend_eur)",
+                      "expression": "SUM(`spend_eur`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "month_start",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(spend_eur)",
+                  "displayName": "Spend",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Spend by month"
+              },
+              "mark": {
+                "colors": [
+                  "#eb6834"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "snapchat-clk-by-month",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "snapchat_performance",
+                  "fields": [
+                    {
+                      "name": "month_start",
+                      "expression": "`month_start`"
+                    },
+                    {
+                      "name": "sum(clicks)",
+                      "expression": "SUM(`clicks`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "month_start",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(clicks)",
+                  "displayName": "Clicks",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Clicks by month"
+              },
+              "mark": {
+                "colors": [
+                  "#eb6834"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 6,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "snapchat-ctr-by-month",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "snapchat_performance",
+                  "fields": [
+                    {
+                      "name": "month_start",
+                      "expression": "`month_start`"
+                    },
+                    {
+                      "name": "measure(ctr)",
+                      "expression": "MEASURE(`ctr`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "month_start",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(ctr)",
+                  "displayName": "CTR",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "CTR by month"
+              },
+              "mark": {
+                "colors": [
+                  "#eb6834"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 4,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "snapchat-cpc-by-month",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "snapchat_performance",
+                  "fields": [
+                    {
+                      "name": "month_start",
+                      "expression": "`month_start`"
+                    },
+                    {
+                      "name": "measure(cpc)",
+                      "expression": "MEASURE(`cpc`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "month_start",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(cpc)",
+                  "displayName": "CPC",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "CPC by month"
+              },
+              "mark": {
+                "colors": [
+                  "#eb6834"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 11,
+            "width": 4,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "snapchat-cpm-by-month",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "snapchat_performance",
+                  "fields": [
+                    {
+                      "name": "month_start",
+                      "expression": "`month_start`"
+                    },
+                    {
+                      "name": "measure(cpm)",
+                      "expression": "MEASURE(`cpm`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "month_start",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(cpm)",
+                  "displayName": "CPM",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "CPM by month"
+              },
+              "mark": {
+                "colors": [
+                  "#eb6834"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 11,
+            "width": 4,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "snapchat-campaigns",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "snapchat_performance",
+                  "fields": [
+                    {
+                      "name": "campaign_name",
+                      "expression": "`campaign_name`"
+                    },
+                    {
+                      "name": "sum(spend_eur)",
+                      "expression": "SUM(`spend_eur`)"
+                    },
+                    {
+                      "name": "sum(impressions)",
+                      "expression": "SUM(`impressions`)"
+                    },
+                    {
+                      "name": "sum(clicks)",
+                      "expression": "SUM(`clicks`)"
+                    },
+                    {
+                      "name": "measure(ctr)",
+                      "expression": "MEASURE(`ctr`)"
+                    },
+                    {
+                      "name": "measure(cpc)",
+                      "expression": "MEASURE(`cpc`)"
+                    },
+                    {
+                      "name": "measure(cpm)",
+                      "expression": "MEASURE(`cpm`)"
+                    }
+                  ],
+                  "disaggregated": false,
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "SUM(`spend_eur`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "campaign_name",
+                    "displayName": "Campaign"
+                  },
+                  {
+                    "fieldName": "sum(spend_eur)",
+                    "displayName": "Spend",
+                    "format": {
+                      "type": "number-currency",
+                      "currencyCode": "EUR",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "sum(impressions)",
+                    "displayName": "Impressions",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "sum(clicks)",
+                    "displayName": "Clicks",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "measure(ctr)",
+                    "displayName": "CTR",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 2
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "measure(cpc)",
+                    "displayName": "CPC",
+                    "format": {
+                      "type": "number-currency",
+                      "currencyCode": "EUR",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 2
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "measure(cpm)",
+                    "displayName": "CPM",
+                    "format": {
+                      "type": "number-currency",
+                      "currencyCode": "EUR",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Campaigns, ranked by spend"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 12,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "snapchat-notes",
+            "multilineTextboxSpec": {
+              "lines": [
+                "**About these numbers**\n",
+                "\n",
+                "No data for April, May or October 2024. November and December contain only one small retargeting campaign, so their higher CTR and CPM don't show a trend across all campaigns. Spend is in EUR. USD spend is converted at the European Central Bank's average rate for each month. CTR = clicks / impressions. CPC = spend / clicks. CPM = spend per 1,000 impressions."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 24,
+            "width": 12,
+            "height": 2
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#FCFCFC",
+        "dark": "#1F272D"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FFFFFF",
+        "dark": "#11171C"
+      },
+      "widgetBorderColor": {
+        "light": "#FFFFFF",
+        "dark": "#11171C"
+      },
+      "fontColor": {
+        "light": "#11171C",
+        "dark": "#E8ECF0"
+      },
+      "selectionColor": {
+        "light": "#2272B4",
+        "dark": "#8ACAFF"
+      },
+      "visualizationColors": [
+        "#2a78d6",
+        "#eb6834"
+      ],
+      "widgetHeaderAlignment": "LEFT"
+    }
+  }
+}
