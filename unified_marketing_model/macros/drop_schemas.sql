@@ -1,8 +1,8 @@
-{% macro drop_schemas(dry_run=true, schema_startswith="PR_") %}
+{% macro drop_schemas(dry_run=true, schema_startswith="pr_") %}
     {{ log("DROP SCHEMAS {target: " ~ target.name ~ ", schema: " ~ target.schema ~ ", dry_run: " ~ dry_run ~ "}", info=true) }}
 
-    {% if target.name == 'prod' %}
-        {{ exceptions.raise_compiler_error("Cannot drop schema when targeting prod") }}
+    {% if target.name in ['prod', 'production'] %}
+        {{ exceptions.raise_compiler_error("Cannot drop schema when targeting production") }}
     {% endif %}
 
     {% if not target.schema|trim %}
@@ -44,7 +44,7 @@
     {%- for schema in results -%}
 
         {%- set drop_schema_sql -%}
-            DROP SCHEMA IF EXISTS {{ schema['SCHEMA_NAME'] }} CASCADE;
+            DROP SCHEMA IF EXISTS `{{ target.database }}`.`{{ schema[0] }}` CASCADE;
         {%- endset -%}
 
         {%- if dry_run -%}

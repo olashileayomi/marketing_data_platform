@@ -11,7 +11,7 @@ unified_marketing_model:
       client_id: "{{ env_var('DATABRICKS_CLIENT_ID') }}"
       client_secret: "{{ env_var('DATABRICKS_CLIENT_SECRET') }}"
       threads: 8
-      connect_retries: 30
+      connect_retries: 5   # waits grow as attempt squared: about a minute in total
       retry_all: true
 
   outputs:
@@ -27,8 +27,8 @@ unified_marketing_model:
       <<: *base_auth
       catalog: ci_development
       schema: "{{ env_var('DEV_SCHEMA') }}"
-      host: "{{ env_var('DEV_HOST') }}"
-      http_path: "{{ env_var('DEV_HTTP_PATH') }}"
+      host: "{{ env_var('DATABRICKS_HOST') }}"
+      http_path: "{{ env_var('DATABRICKS_HTTP_PATH') }}"
 
     staging: &staging_service_account
       <<: *ci_service_account
@@ -38,10 +38,10 @@ unified_marketing_model:
 
     production: &production_service_account
       <<: *base_auth
-      catalog:
-      schema: 
-      host:
-      http_path:
+      catalog: bronze_production
+      schema: staging
+      host: "{{ env_var('DATABRICKS_HOST') }}"
+      http_path: "{{ env_var('DATABRICKS_HTTP_PATH') }}"
 
       
 ## DATABRICKS ##
@@ -56,9 +56,11 @@ elementary:
       <<: *dev_service_account
       catalog: bronze_development
       schema: elementary
+    ci:   # same catalog and schema as the pull request build
+      <<: *ci_service_account
     production:
       <<: *production_service_account
-      catalog: silver_production
+      catalog: bronze_production
       schema: elementary
 
     staging:

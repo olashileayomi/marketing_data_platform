@@ -1,6 +1,6 @@
 sources:
   - name: snapchat_ads
-    database: bronze_development
+    database: "{{ 'bronze_production' if target.name == 'production' else 'bronze_development' }}"
     description: data from  snapchat plaform (static)
     schema: staging
     config:

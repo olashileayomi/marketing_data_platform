@@ -1,0 +1,73 @@
+version: 2
+
+models:
+  - name: int_facebook_ads_ad_details
+    description: >
+      One row per Facebook ad, with its ad group, campaign and account names resolved to the latest
+      version of each. Each staging entity is reduced to its most recent row (ordered by its own
+      *_updated_at column) and the hierarchy is joined with LEFT JOINs, so an ad is never dropped
+      because a parent record is missing.
+      Grain: one row per ad_id. Used by dim_ads (hierarchy) and fact_unified_model (campaign lookup).
+      Do not set event_time on this model: it is a lookup, and microbatch filtering would drop joins.
+    columns:
+      - name: ad_id
+        description: Facebook ad identifier. Primary key.
+        data_tests: [unique, not_null]
+      - name: ad_group_id
+        description: Facebook ad group (ad set) the ad belongs to.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_facebook_ads_adgroup')
+                field: ad_group_id
+              config:
+                severity: warn   # coverage verified only for ads that have stats; tighten to error once checked for all ads
+      - name: campaign_id
+        description: Facebook campaign the ad belongs to.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_facebook_ads_campaign')
+                field: campaign_id
+              config:
+                severity: warn
+      - name: account_id
+        description: Facebook ad account that owns the ad.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_facebook_ads_accounts')
+                field: account_id
+              config:
+                severity: warn
+      - name: ad_name
+        description: Ad name as of the latest ad version.
+      - name: ad_group_name
+        description: Ad group name as of its latest version.
+      - name: campaign_name
+        description: Campaign name as of its latest version.
+      - name: account_name
+        description: Account name as of its latest version.
+      - name: channel_name
+        description: Marketing channel. Always 'Paid Social' for this source.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Paid Social']
+      - name: ad_detail_updated_at
+        description: >
+          Most recent update timestamp across the ad, ad group, campaign and account versions used
+          for this row. Lineage metadata, not a business date.
+        data_tests: [not_null]
+      - name: platform
+        description: Normalised platform name used in the marts.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['facebook']
+      - name: data_src
+        description: Source system the row came from.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['facebook_ads']

@@ -1,0 +1,69 @@
+version: 2
+
+models:
+  - name: mart_marketing_performance_daily
+    description: >
+      Daily campaign performance for Facebook and Snapchat. Start here for reporting.
+      Grain: one row per platform x campaign x calendar date.
+      For totals across campaigns or platforms use spend_reporting_currency; spend is in each
+      campaign's own currency. Never average ctr, cpc or cpm: recompute them from summed measures.
+      Snapchat covers 2024 and Facebook covers 2025, so the platforms never share a period.
+    data_tests:
+      - dbt_utils.expression_is_true:
+          name: mart_marketing_performance_daily_clicks_lte_impressions
+          arguments:
+            expression: "clicks <= impressions"
+          config:
+            severity: warn
+    columns:
+      - name: campaign_date_key
+        description: Primary key. campaign_key and ad_date joined with '|'.
+        data_tests: [unique, not_null]
+      - name: platform
+        description: Advertising platform.
+        data_tests:
+          - not_null
+          - accepted_values: {arguments: {values: ['facebook', 'snapchat']}}
+      - name: campaign_key
+        description: Foreign key to dim_campaigns.
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_campaigns'), field: campaign_key}}
+      - name: campaign_id
+        description: Platform-native campaign identifier. Group by this, not by name.
+      - name: campaign_name
+        description: Current campaign name, from dim_campaigns.
+        data_tests: [not_null]
+      - name: ad_date
+        description: Calendar date of the performance.
+        data_tests: [not_null]
+      - name: currency_code
+        description: Currency of spend. Each campaign has exactly one.
+        data_tests: [not_null]
+      - name: spend
+        description: Amount spent in currency_code. Never sum across different currency_code values.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range: {arguments: {min_value: 0}}
+      - name: reporting_currency_code
+        description: Currency of spend_reporting_currency, cpc and cpm.
+        data_tests: [not_null]
+      - name: spend_reporting_currency
+        description: Spend converted to the reporting currency. Use this for totals.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range: {arguments: {min_value: 0}}
+      - name: impressions
+        description: Times the ads were displayed. Null when the platform reported no value for any row.
+        data_tests:
+          - dbt_utils.accepted_range: {arguments: {min_value: 0}}
+      - name: clicks
+        description: Clicks on the ads. Null when the platform reported no value for any row.
+        data_tests:
+          - dbt_utils.accepted_range: {arguments: {min_value: 0}}
+      - name: ctr
+        description: Click-through rate, clicks / impressions, as a fraction (0.01 is 1%). Null if impressions is 0 or either input is null.
+      - name: cpc
+        description: Cost per click in the reporting currency. Null if clicks is 0 or null.
+      - name: cpm
+        description: Cost per 1,000 impressions in the reporting currency. Null if impressions is 0 or null.

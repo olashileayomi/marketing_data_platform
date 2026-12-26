@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: dim_accounts
+    description: >
+      Account dimension for both platforms.
+      Grain: one row per platform x account_id. Facebook rows come from the Facebook account
+      table. Snapchat has no account table, so its rows contain only the account_id (taken from
+      the campaign table) and every other attribute is null.
+    columns:
+      - name: account_key
+        description: Primary key. platform and account_id joined with '|'.
+        data_tests: [unique, not_null]
+      - name: platform
+        description: Advertising platform.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['facebook', 'snapchat']
+      - name: account_id
+        description: Platform-native account identifier, cast to string.
+        data_tests: [not_null]
+      - name: account_name
+        description: Account name. Null for Snapchat.
+      - name: currency_code
+        description: Currency the account is billed in. Null for Snapchat (its currency is on each stats row).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['EUR', 'USD']   # nulls are ignored by this test
+      - name: account_created_at
+        description: When the account was created. Null for Snapchat.
+      - name: account_updated_at
+        description: When the account was last updated. Null for Snapchat.

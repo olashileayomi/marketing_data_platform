@@ -1,0 +1,64 @@
+version: 2
+
+models:
+  - name: dim_ads
+    description: >
+      Ad dimension for both platforms, carrying the whole hierarchy (ad, ad group, campaign,
+      account) so the fact table needs a single join to reach every name.
+      Grain: one row per platform x ad_id, latest version only (SCD type 1).
+      Keys are platform and the native id joined with '|', so Facebook and Snapchat ids cannot collide.
+    columns:
+      - name: ad_key
+        description: Primary key. platform and ad_id joined with '|'. Matches fact_unified_model.ad_key.
+        data_tests: [unique, not_null]
+      - name: platform
+        description: Advertising platform.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['facebook', 'snapchat']
+      - name: ad_id
+        description: Platform-native ad identifier, cast to string.
+        data_tests: [not_null]
+      - name: ad_name
+        description: Ad name.
+      - name: ad_group_key
+        description: Foreign key to dim_adgroups. Null if the ad has no ad group id.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_adgroups')
+                field: ad_group_key
+              config:
+                severity: warn   # the 304 Snapchat ads with a missing ad group trip this
+      - name: ad_group_id
+        description: Platform-native ad group identifier.
+      - name: ad_group_name
+        description: Ad group name (latest version).
+      - name: campaign_key
+        description: Foreign key to dim_campaigns. Null for Snapchat ads whose ad group is missing.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_campaigns')
+                field: campaign_key
+      - name: campaign_id
+        description: Platform-native campaign identifier.
+      - name: campaign_name
+        description: Campaign name (latest version).
+      - name: account_key
+        description: Foreign key to dim_accounts. Null where the account id is unknown.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_accounts')
+                field: account_key
+      - name: account_id
+        description: Platform-native account identifier.
+      - name: account_name
+        description: Account name. Null for Snapchat, which has no account table.
+      - name: channel_name
+        description: Marketing channel ('Paid Social' for both platforms).
+      - name: ad_detail_updated_at
+        description: Latest update timestamp across the source versions used. Lineage metadata.

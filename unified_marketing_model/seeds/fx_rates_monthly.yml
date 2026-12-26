@@ -1,0 +1,33 @@
+version: 2
+
+seeds:
+  - name: fx_rates_monthly
+    description: >
+      Monthly average exchange rates, stored as published: units of quote_currency per 1 base_currency.
+      Source: European Central Bank, euro foreign exchange reference rates, series
+      EXR.M.USD.EUR.SP00.A (monthly average), downloaded 2026-12-24 from
+      https://data-api.ecb.europa.eu/service/data/EXR/M.USD.EUR.SP00.A
+      Grain: one row per rate_month x base_currency x quote_currency. Covers 2025.
+    config:
+      column_types:
+        rate_month: date
+        base_currency: string
+        quote_currency: string
+        rate: decimal(20,16)
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [rate_month, base_currency, quote_currency]
+    columns:
+      - name: rate_month
+        description: First day of the month the average covers.
+        data_tests: [not_null]
+      - name: base_currency
+        description: Currency the rate is quoted against (EUR).
+        data_tests: [not_null]
+      - name: quote_currency
+        description: Currency being priced (USD).
+        data_tests: [not_null]
+      - name: rate
+        description: Units of quote_currency per 1 base_currency. Divide by it to convert into base_currency.
+        data_tests: [not_null]
